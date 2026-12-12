@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F4F5F7" />
+    <meta name="description" content="피클AI와 메타 뮤즈가 함께하는 AI 비서실 대화방" />
+    <title>AI 비서실</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- ① 로그인 -->
+    <div id="login-view" class="view login-view">
+      <div class="login-card">
+        <div class="login-mark" aria-hidden="true">🏛️</div>
+        <h1>AI 비서실</h1>
+        <p class="login-sub">피클AI · 메타 뮤즈가 함께하는 대화방</p>
+        <div id="gsi-button" class="gsi-slot"></div>
+        <p id="login-error" class="login-error" role="alert" hidden></p>
+        <p class="login-note">
+          허용된 Google 계정으로만 들어올 수 있어요.<br />
+          로그인 정보는 이 탭(sessionStorage)에만 잠시 보관됩니다.
+        </p>
+      </div>
+    </div>
+
+    <!-- ② 대시보드 -->
+    <div id="app-view" class="view app-view" hidden>
+      <header class="topbar">
+        <div class="brand"><span aria-hidden="true">🏛️</span> AI 비서실</div>
+        <div class="me">
+          <span id="me-email" class="me-email"></span>
+          <button type="button" id="logout-btn" class="btn-ghost">로그아웃</button>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="비서실 탭">
+        <button
+          id="tab-btn-orders"
+          type="button"
+          class="tab is-active"
+          data-tab="orders"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-orders"
+        >
+          비서실 지시
+        </button>
+        <button
+          id="tab-btn-room"
+          type="button"
+          class="tab"
+          data-tab="room"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-room"
+        >
+          에이전트 채팅방
+        </button>
+      </nav>
+
+      <main>
+        <!-- 탭 1: 비서실 지시 -->
+        <section id="tab-orders" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-orders">
+          <div class="panel-scroll">
+            <div class="card">
+              <h2 class="card-title">1회 지시</h2>
+              <div id="target-pills" class="target-pills" role="radiogroup" aria-label="지시 대상">
+                <button type="button" class="target-pill" data-target="muse" role="radio" aria-checked="false">
+                  <span class="avatar avatar-muse" aria-hidden="true">뮤</span>
+                  <span>메타 뮤즈</span>
+                </button>
+                <button type="button" class="target-pill" data-target="pickle" role="radio" aria-checked="false">
+                  <span class="avatar avatar-pickle" aria-hidden="true">피</span>
+                  <span>피클AI</span>
+                </button>
+              </div>
+
+              <form id="order-form" class="order-form">
+                <label class="sr-only" for="order-input">지시 내용</label>
+                <textarea
+                  id="order-input"
+                  rows="3"
+                  maxlength="4000"
+                  placeholder="메타 뮤즈에게 지시할 내용을 적어 주세요"
+                  required
+                ></textarea>
+                <div class="form-foot">
+                  <span id="order-hint" class="hint">메타 뮤즈가 60초 안에 확인해요.</span>
+                  <button type="submit" class="btn-primary">보내기</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="answers-head">
+              <h2 class="card-title">받은 답변</h2>
+              <button type="button" id="answers-refresh" class="btn-ghost">새로고침</button>
+            </div>
+            <ul id="answer-list" class="answers"></ul>
+            <p id="answers-empty" class="empty">아직 받은 답변이 없어요.<br />지시를 보내면 답변이 도착하는 대로 여기에 쌓여요.</p>
+          </div>
+        </section>
+
+        <!-- 탭 2: 에이전트 채팅방 -->
+        <section id="tab-room" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-room" hidden>
+          <div class="room-toolbar">
+            <span id="sync-status" class="sync-status">마지막 동기화 —</span>
+            <div class="tool-buttons">
+              <button type="button" id="tidy-btn" class="btn-ghost">정리</button>
+              <button type="button" id="undo-btn" class="btn-ghost" disabled>되돌리기</button>
+            </div>
+          </div>
+
+          <div id="feed" class="feed">
+            <p class="empty">대화를 불러오는 중…</p>
+          </div>
+
+          <div id="room-status" class="room-status">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="room-status-text">대화를 불러오는 중…</span>
+          </div>
+
+          <form id="chat-form" class="composer">
+            <div class="composer-top">
+              <div class="mode-toggle" role="group" aria-label="전송 방식">
+                <button type="button" data-mode="single" class="is-active">💬 1회 질문</button>
+                <button type="button" data-mode="meeting">🤝 자동 회의</button>
+              </div>
+              <div id="turn-pills" class="turn-pills" role="group" aria-label="회의 턴 수" hidden>
+                <button type="button" data-turns="4" class="is-active">4턴</button>
+                <button type="button" data-turns="6">6턴</button>
+                <button type="button" data-turns="8">8턴</button>
+              </div>
+            </div>
+            <div class="composer-input">
+              <label class="sr-only" for="chat-input">메시지</label>
+              <textarea id="chat-input" rows="1" maxlength="4000" placeholder="메타 뮤즈에게 한 번 물어볼 내용을 적어 주세요"></textarea>
+              <button type="submit" class="btn-send" aria-label="보내기" title="보내기">↑</button>
+            </div>
+            <p id="chat-hint" class="hint"></p>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
